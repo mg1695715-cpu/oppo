@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MODA – Boutique de vêtements</title>
+<meta name="theme-color" content="#1a1a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,Arial,sans-serif;background:#faf7f2;color:#1a1a1a}
+button{font:inherit;cursor:pointer;border:0}header{position:sticky;top:0;z-index:10;background:#1a1a1a;color:#fff;display:flex;align-items:center;gap:10px;padding:12px 16px}
+.logo{font-size:22px;font-weight:800;letter-spacing:3px;margin-right:auto}.logo b{color:#e8a33d}
+.btn{background:#e8a33d;color:#1a1a1a;font-weight:700;padding:10px 16px;border-radius:999px}.btn.alt{background:transparent;color:#fff;border:1px solid #fff5}
+.hero{background:linear-gradient(135deg,#1a1a1a,#4a2c1a);color:#fff;text-align:center;padding:54px 20px}
+.hero h1{font-size:clamp(28px,6vw,48px);margin-bottom:10px}.hero p{opacity:.85;margin-bottom:22px}
+.hero .btn{font-size:17px;padding:14px 26px}
+.bar{display:flex;gap:8px;overflow-x:auto;padding:16px}.bar button{background:#fff;border:1px solid #ddd;padding:8px 16px;border-radius:999px;white-space:nowrap}.bar .on{background:#1a1a1a;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:0 16px 30px;max-width:1100px;margin:auto}
+.card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px #0001}.img{height:150px;display:flex;align-items:center;justify-content:center;font-size:64px}
+.card div.t{padding:10px 12px}.card h3{font-size:14px;margin-bottom:4px}.card .pr{color:#b45309;font-weight:700;margin-bottom:8px}.card .btn{width:100%;padding:8px;font-size:13px}
+.ov{position:fixed;inset:0;background:#0007;z-index:20;display:none;align-items:flex-end;justify-content:center}.ov.show{display:flex}
+.box{background:#fff;width:100%;max-width:440px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
+@media(min-width:600px){.ov{align-items:center}.box{border-radius:18px}}
+.box h2{margin-bottom:12px}.box input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px;font:inherit}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}.row span:first-child{flex:1}
+.q{background:#eee;border-radius:6px;width:28px;height:28px}.tot{font-weight:800;font-size:18px;margin:14px 0;display:flex;justify-content:space-between}
+.note{background:#fff7e6;border:1px solid #f3d99b;border-radius:10px;padding:10px;font-size:13px;margin:10px 0}
+.x{float:right;background:none;font-size:22px}footer{text-align:center;padding:24px;color:#777;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">MO<b>DA</b></div>
+<button class="btn alt" id="acc">Connexion</button>
+<button class="btn" id="cartBtn">🛒 <span id="cnt">0</span></button>
+</header>
+<section class="hero">
+<h1>La mode qui vous ressemble</h1>
+<p>Robes, chemises, pagnes et plus encore. Livraison à Abidjan et partout en Côte d'Ivoire.</p>
+<button class="btn" id="install">📲 Télécharger l'app</button>
+</section>
+<div class="bar" id="bar"></div>
+<div class="grid" id="grid"></div>
+<footer>© MODA – Paiement par Wave ou à la livraison</footer>
+
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+
+<script>
+/* ⚠️ À MODIFIER : numéros de l'entreprise */
+const WA='2250700000000', WAVE='07 00 00 00 00';
+const P=[
+{id:1,n:'Robe wax élégante',c:'Femme',p:15000,e:'👗',b:'#fde68a'},
+{id:2,n:'Ensemble pagne chic',c:'Femme',p:22000,e:'👘',b:'#fbcfe8'},
+{id:3,n:'Chemisier fleuri',c:'Femme',p:9000,e:'👚',b:'#bbf7d0'},
+{id:4,n:'Chemise lin homme',c:'Homme',p:12000,e:'👔',b:'#bfdbfe'},
+{id:5,n:'Jean slim homme',c:'Homme',p:14000,e:'👖',b:'#c7d2fe'},
+{id:6,n:'Tee-shirt coton',c:'Homme',p:6000,e:'👕',b:'#fecaca'},
+{id:7,n:'Ensemble enfant',c:'Enfant',p:8000,e:'🧒',b:'#fed7aa'},
+{id:8,n:'Baskets blanches',c:'Accessoires',p:18000,e:'👟',b:'#e5e7eb'},
+{id:9,n:'Sac à main',c:'Accessoires',p:16000,e:'👜',b:'#ddd6fe'},
+{id:10,n:'Casquette',c:'Accessoires',p:4000,e:'🧢',b:'#a7f3d0'}];
+const $=id=>document.getElementById(id),F=n=>n.toLocaleString('fr-FR')+' FCFA';
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cart=ld('cart',[]),user=ld('user',null),cat='Tout';
+
+function shop(){
+$('bar').innerHTML=['Tout','Femme','Homme','Enfant','Accessoires'].map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${c}';shop()">${c}</button>`).join('');
+$('grid').innerHTML=P.filter(x=>cat==='Tout'||x.c===cat).map(x=>`<div class="card"><div class="img" style="background:${x.b}">${x.e}</div><div class="t"><h3>${x.n}</h3><p class="pr">${F(x.p)}</p><button class="btn" onclick="add(${x.id})">Ajouter</button></div></div>`).join('');
+$('cnt').textContent=cart.reduce((s,i)=>s+i.q,0);
+$('acc').textContent=user?'👤 '+user.nom.split(' ')[0]:'Connexion';
+}
+function add(id){const i=cart.find(c=>c.id===id);i?i.q++:cart.push({id,q:1});sv('cart',cart);shop()}
+function qty(id,d){const i=cart.find(c=>c.id===id);i.q+=d;if(i.q<1)cart=cart.filter(c=>c.id!==id);sv('cart',cart);shop();panier()}
+function open(h){$('box').innerHTML='<button class="x" onclick="shut()">×</button>'+h;$('ov').classList.add('show')}
+function shut(){$('ov').classList.remove('show')}
+$('ov').onclick=e=>{if(e.target.id==='ov')shut()};
+
+function panier(){
+const L=cart.map(c=>({...P.find(p=>p.id===c.id),q:c.q})),T=L.reduce((s,i)=>s+i.p*i.q,0);
+if(!L.length)return open('<h2>Mon panier</h2><p>Votre panier est vide.</p>');
+open(`<h2>Mon panier</h2>${L.map(i=>`<div class="row"><span>${i.e} ${i.n}</span><button class="q" onclick="qty(${i.id},-1)">−</button><b>${i.q}</b><button class="q" onclick="qty(${i.id},1)">+</button><span style="text-align:right;flex:0 0 90px">${F(i.p*i.q)}</span></div>`).join('')}
+<div class="tot"><span>Total</span><span>${F(T)}</span></div><button class="btn" style="width:100%" onclick="commande()">Commander</button>`);
+}
+function commande(){
+if(!user)return compte(true);
+const L=cart.map(c=>({...P.find(p=>p.id===c.id),q:c.q})),T=L.reduce((s,i)=>s+i.p*i.q,0);
+const msg=`Bonjour MODA, je suis ${user.nom} (${user.contact}).\nMa commande :\n${L.map(i=>`- ${i.n} x${i.q}`).join('\n')}\nTotal : ${F(T)}\nJe paie par Wave.`;
+open(`<h2>Paiement</h2><div class="note"><b>1.</b> Envoyez <b>${F(T)}</b> par <b>Wave</b> au <b>${WAVE}</b>.<br><b>2.</b> Cliquez ci-dessous pour envoyer votre commande sur WhatsApp avec la capture du paiement.</div>
+<a href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><button class="btn" style="width:100%;background:#25d366;color:#fff">Envoyer ma commande sur WhatsApp</button></a>
+<p style="font-size:12px;color:#777;margin-top:10px">Vous pouvez aussi demander le paiement à la livraison sur WhatsApp.</p>`);
+}
+function compte(fromCart){
+if(user)return open(`<h2>Mon profil</h2><p><b>${user.nom}</b><br>${user.contact}</p><br><button class="btn" onclick="user=null;sv('user',null);shut();shop()">Se déconnecter</button>`);
+open(`<h2>Créer mon compte</h2><input id="nm" placeholder="Nom complet"><input id="ct" placeholder="Email ou numéro de téléphone"><button class="btn" style="width:100%" onclick="inscrire(${!!fromCart})">Continuer</button>`);
+}
+function inscrire(c){const nom=$('nm').value.trim(),contact=$('ct').value.trim();if(!nom||!contact)return alert('Remplissez les deux champs.');user={nom,contact};sv('user',user);shop();c?commande():shut()}
+
+/* Bouton Télécharger l'app */
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+if(matchMedia('(display-mode: standalone)').matches)$('install').style.display='none';
+$('install').onclick=async()=>{
+if(dp){dp.prompt();dp=null;return}
+open(`<h2>📲 Installer l'application</h2><div class="note"><b>Android (Chrome)</b> : touchez ⋮ en haut à droite, puis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.<br><br><b>iPhone (Safari)</b> : touchez Partager, puis <b>Sur l'écran d'accueil</b>.</div>`);
+};
+$('acc').onclick=()=>compte();$('cartBtn').onclick=panier;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+shop();
+</script>
+</body>
+</html>
